@@ -1,3 +1,6 @@
+# CodeSense Architecture
+
+```mermaid
 flowchart TD
     subgraph CLIENT["Clients"]
         UI["Streamlit UI<br/>login, ingest, chat, analyze, tests"]
@@ -97,3 +100,4 @@ flowchart TD
     VER --> ANSWER
     ANSWER --> SQL
     ANSWER --> UI
+```
