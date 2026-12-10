@@ -1,6 +1,3 @@
-# CodeSense Architecture
-
-```mermaid
 flowchart TD
     subgraph CLIENT["Clients"]
         UI["Streamlit UI<br/>login, ingest, chat, analyze, tests"]
@@ -43,4 +40,60 @@ flowchart TD
         TOOLS["ToolNode<br/>search, graph, read, image, scan"]
         VISION["Vision check<br/>original image + retrieved code"]
         SCAN["Static scan<br/>bandit, ruff (read-only)"]
-        VER["Verifier<br/>citations
+        VER["Verifier<br/>citations resolve, line ranges valid"]
+        ANSWER["Final answer<br/>with verified citations"]
+    end
+
+    %% Clients to API
+    UI --> AUTH
+    EVAL --> R3
+    AUTH --> R1
+    AUTH --> R2
+    AUTH --> R3
+    AUTH --> R4
+    AUTH --> R5
+
+    %% Ingestion flow
+    R1 --> FETCH
+    FETCH --> WALK
+    WALK --> PCODE
+    WALK --> PDJ
+    WALK --> PDOC
+    WALK --> PLOG
+    WALK --> PIMG
+    PCODE --> CHUNK
+    PDJ --> CHUNK
+    PDOC --> CHUNK
+    PLOG --> CHUNK
+    PIMG --> CHUNK
+    CHUNK --> LINK
+    LINK --> EMB
+
+    %% Writes to stores
+    FETCH --> FILES
+    EMB --> CHROMA
+    CHUNK --> BM25
+    PCODE --> CGRAPH
+    PDJ --> CGRAPH
+    INGEST -->|"status updates"| SQL
+    R2 --> SQL
+
+    %% Agent flow
+    R3 --> ROUTER
+    R4 --> ROUTER
+    R5 --> ROUTER
+    ROUTER --> INV
+    INV -->|"tool calls"| TOOLS
+    TOOLS -->|"results"| INV
+    TOOLS --> CHROMA
+    TOOLS --> BM25
+    TOOLS --> CGRAPH
+    TOOLS --> FILES
+    TOOLS --> SCAN
+    INV --> VISION
+    VISION --> INV
+    INV --> VER
+    VER -->|"repair retry"| INV
+    VER --> ANSWER
+    ANSWER --> SQL
+    ANSWER --> UI
